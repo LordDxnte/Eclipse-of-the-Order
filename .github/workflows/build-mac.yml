@@ -1,0 +1,43 @@
+name: Build macOS Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pygame-ce pyinstaller pillow
+
+      - name: Build macOS .app bundle
+        run: |
+          pyinstaller --clean --onedir --windowed \
+            --name "Eclipse of the Order" \
+            --osx-bundle-identifier "com.lorddxnte.eclipseoftheorder" \
+            --icon "assets/icon.png" \
+            --add-data "assets:assets" \
+            main.py
+
+      - name: Package .zip (preserving .app permissions)
+        run: |
+          cd dist
+          ditto -c -k --sequesterRsrc --keepParent "Eclipse of the Order.app" "Eclipse-of-the-Order-macOS.zip"
+
+      - name: Upload macOS build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Eclipse-of-the-Order-macOS
+          path: dist/Eclipse-of-the-Order-macOS.zip
